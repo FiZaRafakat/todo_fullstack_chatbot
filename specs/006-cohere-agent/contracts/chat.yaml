@@ -1,0 +1,215 @@
+openapi: 3.1.0
+info:
+  title: Chat API - Cohere Agent
+  version: 1.0.0
+  description: |
+    Chat endpoint for natural language todo management via Cohere AI agent.
+    The agent interprets user intent and invokes MCP tools to manage tasks.
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      operationId: sendChatMessage
+      summary: Send a chat message
+      description: |
+        Send a natural language message to the AI agent. The agent interprets
+        the message, invokes appropriate MCP tools, and returns a response.
+      tags:
+        - Chat
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: Authenticated user's ID
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+            examples:
+              addTask:
+                summary: Add a task
+                value:
+                  message: "Add a task to buy groceries"
+                  conversation_id: null
+              listTasks:
+                summary: List tasks
+                value:
+                  message: "Show me my tasks"
+                  conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+              completeTask:
+                summary: Complete a task
+                value:
+                  message: "Mark the groceries task as done"
+                  conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+      responses:
+        '200':
+          description: Successful response from agent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+              examples:
+                taskAdded:
+                  summary: Task added confirmation
+                  value:
+                    message: "I've added 'Buy groceries' to your task list."
+                    tool_calls:
+                      - id: "call_001"
+                        name: "add_task"
+                        arguments:
+                          title: "Buy groceries"
+                    conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+                taskList:
+                  summary: Task list response
+                  value:
+                    message: |
+                      Here are your tasks:
+                      - [ ] Buy groceries
+                      - [x] Call mom
+                      - [ ] Finish report
+                    tool_calls:
+                      - id: "call_002"
+                        name: "list_tasks"
+                        arguments: {}
+                    conversation_id: "550e8400-e29b-41d4-a716-446655440000"
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Message cannot be empty"
+                code: "INVALID_REQUEST"
+        '401':
+          description: Unauthorized - invalid or missing token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Invalid authentication token"
+                code: "UNAUTHORIZED"
+        '500':
+          description: Internal server error or agent failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Failed to process request. Please try again."
+                code: "AGENT_ERROR"
+      security:
+        - bearerAuth: []
+
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: User's natural language input
+          example: "Add a task to buy groceries"
+        conversation_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional conversation ID to continue existing conversation
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+    ChatResponse:
+      type: object
+      required:
+        - message
+        - conversation_id
+      properties:
+        message:
+          type: string
+          description: Agent's response text
+          example: "I've added 'Buy groceries' to your task list."
+        tool_calls:
+          type: array
+          description: Tools that were invoked (for observability)
+          items:
+            $ref: '#/components/schemas/ToolCall'
+          default: []
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation identifier for session continuity
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+    ToolCall:
+      type: object
+      required:
+        - id
+        - name
+        - arguments
+      properties:
+        id:
+          type: string
+          description: Unique identifier for this tool call
+          example: "call_001"
+        name:
+          type: string
+          description: Name of the MCP tool invoked
+          enum:
+            - add_task
+            - list_tasks
+            - get_task
+            - complete_task
+            - delete_task
+            - update_task
+          example: "add_task"
+        arguments:
+          type: object
+          description: Arguments passed to the tool
+          additionalProperties: true
+          example:
+            title: "Buy groceries"
+            description: "Milk, eggs, bread"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message
+          example: "Message cannot be empty"
+        code:
+          type: string
+          description: Machine-readable error code
+          enum:
+            - INVALID_REQUEST
+            - UNAUTHORIZED
+            - NOT_FOUND
+            - AGENT_ERROR
+            - TOOL_ERROR
+            - RATE_LIMITED
+          example: "INVALID_REQUEST"
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token from Better Auth
+
+tags:
+  - name: Chat
+    description: Natural language chat interface for task management

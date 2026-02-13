@@ -198,7 +198,7 @@ Wait for consent; never auto-create ADRs. Group related decisions (stacks, authe
 
 ## Basic Project Structure
 
-- `.specify/memory/constitution.md` — Project principles
+- `.specify/memory/constitution.md` — Project principle
 - `specs/<feature>/spec.md` — Feature requirements
 - `specs/<feature>/plan.md` — Architecture decisions
 - `specs/<feature>/tasks.md` — Testable tasks with cases
@@ -208,3 +208,19 @@ Wait for consent; never auto-create ADRs. Group related decisions (stacks, authe
 
 ## Code Standards
 See `.specify/memory/constitution.md` for code quality, testing, performance, security, and architecture principles.
+
+## Active Technologies
+- TypeScript 5.7 / React 19 / Next.js 16 (App Router) (004-modern-ui-ux)
+- N/A (frontend only; backend uses SQLite via existing API) (004-modern-ui-ux)
+- TypeScript 5.7 / React 19 / Next.js 16 (App Router) + OpenAI ChatKit (chat UI primitives), Better Auth (authentication), Tailwind CSS 4.1 (styling) (005-chat-interface)
+- N/A (backend handles persistence; frontend stores conversation_id in localStorage) (005-chat-interface)
+- Python 3.11+ / Cohere SDK / FastAPI (agent orchestration) (006-cohere-agent)
+- Neon Serverless PostgreSQL (conversations and messages tables) (006-cohere-agent)
+- Python 3.11+ + MCP SDK (`mcp`), FastAPI, SQLModel, sse-starlette (007-007-mcp-server)
+- Neon Serverless PostgreSQL (via existing Task model) (007-007-mcp-server)
+- TypeScript 5.7 (frontend), Python 3.11+ (backend) + Next.js 16 (App Router), React 19, Tailwind CSS 4.1, FastAPI, SQLModel, Cohere SDK (008-ai-workspace-revamp)
+- Neon Serverless PostgreSQL (existing) / SQLite for dev (008-ai-workspace-revamp)
+
+## Recent Changes
+- 004-modern-ui-ux: Added TypeScript 5.7 / React 19 / Next.js 16 (App Router)
+- 006-cohere-agent: Added Python 3.11+ / Cohere SDK / FastAPI for AI agent with MCP tools

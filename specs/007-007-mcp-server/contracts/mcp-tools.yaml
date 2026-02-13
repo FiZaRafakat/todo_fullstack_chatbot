@@ -1,0 +1,236 @@
+# MCP Tool Definitions for Task Management Server
+# Feature: 007-mcp-server
+# Date: 2026-02-10
+# Protocol: MCP (Model Context Protocol) JSON-RPC 2.0
+
+server:
+  name: task-mcp-server
+  version: "1.0.0"
+  description: MCP server providing task management tools for AI agents
+
+tools:
+  - name: add_task
+    description: |
+      Add a new task to the user's todo list.
+      Use this when the user wants to create, add, or remember a new task.
+    inputSchema:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Task title (required, 1-200 characters)
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          description: Optional detailed description of the task (max 1000 characters)
+          maxLength: 1000
+      required:
+        - title
+    outputSchema:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+            title:
+              type: string
+            description:
+              type: string
+              nullable: true
+            completed:
+              type: boolean
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+
+  - name: list_tasks
+    description: |
+      List the user's tasks. Use this when the user wants to see, view, or show their tasks.
+      Can optionally filter by completion status.
+    inputSchema:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: ["all", "pending", "completed"]
+          description: Filter by task status. Default is "all".
+          default: "all"
+      required: []
+    outputSchema:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            tasks:
+              type: array
+              items:
+                $ref: "#/components/schemas/Task"
+            total:
+              type: integer
+            filter_applied:
+              type: string
+              nullable: true
+
+  - name: complete_task
+    description: |
+      Mark a task as completed. Use this when the user says they finished,
+      completed, or are done with a task.
+    inputSchema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: The ID of the task to mark as complete
+          minimum: 1
+      required:
+        - task_id
+    outputSchema:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/Task"
+
+  - name: delete_task
+    description: |
+      Delete a task permanently. Use this when the user wants to remove or delete a task.
+      IMPORTANT: If the task reference is ambiguous, list tasks first to confirm.
+    inputSchema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: The ID of the task to delete
+          minimum: 1
+      required:
+        - task_id
+    outputSchema:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            deleted:
+              type: boolean
+            task_id:
+              type: integer
+            message:
+              type: string
+
+  - name: update_task
+    description: |
+      Update task details. Use this when the user wants to modify, edit,
+      or change an existing task's title or description.
+    inputSchema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          description: The ID of the task to update
+          minimum: 1
+        title:
+          type: string
+          description: New task title (optional)
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          description: New task description (optional)
+          maxLength: 1000
+      required:
+        - task_id
+    outputSchema:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/Task"
+
+components:
+  schemas:
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique task identifier
+        title:
+          type: string
+          description: Task title
+        description:
+          type: string
+          nullable: true
+          description: Optional task description
+        completed:
+          type: boolean
+          description: Completion status
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+errors:
+  - code: -32001
+    name: AuthenticationRequired
+    description: No valid authentication context available
+    message: "Authentication required"
+
+  - code: -32002
+    name: ResourceNotFound
+    description: The requested task does not exist
+    message: "Task not found: {task_id}"
+
+  - code: -32003
+    name: Forbidden
+    description: User does not own the requested resource
+    message: "You don't have permission to access this task"
+
+  - code: -32004
+    name: ValidationError
+    description: Invalid input parameters
+    message: "Validation error: {details}"
+
+  - code: -32602
+    name: InvalidParams
+    description: Required parameters missing or malformed
+    message: "Invalid parameters: {details}"
+
+  - code: -32603
+    name: InternalError
+    description: Server-side processing error
+    message: "Internal server error"
+
+security:
+  note: |
+    User ID is NEVER accepted as a tool parameter.
+    Authentication context is injected by the server from JWT token
+    before tool execution. All tools operate on the authenticated user's
+    tasks only.
+
+transport:
+  recommended: sse
+  options:
+    - type: sse
+      endpoint: /api/mcp
+      description: Server-Sent Events transport for HTTP integration
+    - type: stdio
+      description: Standard I/O transport for subprocess mode
